@@ -217,7 +217,7 @@ async function refresh(silent){
     if(sid!==SID||code!==S.code||pin!==S.pin)return;
     const sig=JSON.stringify([r.config,r.events.length,r.kids]);
     const old=JSON.stringify([S.cfg,S.ev.length,S.kids]);
-    applyData(r);cache();rememberAcct(r,S.code,S.pin);
+    applyData(r);cache();rememberAcct(r,S.code,S.pin);healAccts();
     if(sig!==old&&!document.querySelector('.modal'))render();
   }catch(x){if(!silent)toast('⚠️ '+errMsg(x));if(x.message==='login_invalido'&&sid===SID&&code===S.code&&pin===S.pin){logout()}}
 }
@@ -227,6 +227,7 @@ function rememberAcct(r,code,pin){const a=ls.get('dyo_accts',[]),kid=r.role==='k
   const e={id,code,role:r.role,kidId:kid?r.kid_id:null,name:kid?((r.kids.find(k=>k.id===r.kid_id)||{}).name||'Hijo/a'):'Papás',av:kid?kidAv(r.kid_id):null,pin:kid?pin:null};
   const i=a.findIndex(x=>x.id===id);if(i>=0)a[i]=e;else a.push(e);ls.set('dyo_accts',a)}
 function syncAccts(){const a=ls.get('dyo_accts',[]);let ch=false;a.forEach(x=>{if(x.code===S.code&&x.kidId){const k=kidOf(x.kidId);if(k){const av=kidAv(x.kidId);if(x.name!==k.name||x.av!==av){x.name=k.name;x.av=av;ch=true}}}});if(ch)ls.set('dyo_accts',a)}
+function healAccts(){const a=ls.get('dyo_accts',[]);let ch=false;a.forEach(x=>{if(x.code===S.code&&x.pin&&x.id!==curAcct()&&x.pin===S.pin){x.pin=null;ch=true}});if(ch)ls.set('dyo_accts',a)}
 function saveKidAcct(code,kidId,name,pin){const a=ls.get('dyo_accts',[]),id=code+'|'+kidId;if(!a.some(x=>x.id===id)){a.push({id,code,role:'kid',kidId,name,pin});ls.set('dyo_accts',a)}}
 const AV=['🦄','🐯','🐼','🦊','🐸','🐰','🦁','🐙'];
 const hashAv=n=>AV[[...(n||'')].reduce((x,c)=>x+c.charCodeAt(0),0)%AV.length];
@@ -238,6 +239,9 @@ const kidAv=id=>((S.cfg&&S.cfg.avatars)||{})[id]||hashAv((kidOf(id)||{}).name);
 const avatar=a=>a.role==='parent'?'👨‍👩‍👧':(S.cfg&&a.code===S.code?kidAv(a.kidId):(a.av||hashAv(a.name)));
 async function quickEnter(code,pin,accId){
   try{const r=await rpc('dyo2_get',{p_code:code,p_pin:pin});
+    const got=code+'|'+(r.role==='kid'?r.kid_id:'parent');
+    if(accId&&got!==accId){const a=ls.get('dyo_accts',[]),e=a.find(y=>y.id===accId);if(e){e.pin=null;ls.set('dyo_accts',a)}
+      toast('⚠️ Ese PIN no es de '+(e?e.name:'ese usuario')+'. Ponelo de nuevo');setTimeout(()=>pinPrompt(accId),300);return}
     SID++;S.code=code;S.pin=pin;S.kidId=null;applyData(r);S.tab='hoy';S.day=today();ls.set('dyo_auth',{code,pin});cache();rememberAcct(r,code,pin);closeModal();render();scrollTo(0,0);toast(`¡Hola ${S.role==='parent'?'papás':S.kid}! 👋`)}
   catch(x){if(x.message==='login_invalido'&&accId){const a=ls.get('dyo_accts',[]),e=a.find(y=>y.id===accId);if(e){e.pin=null;ls.set('dyo_accts',a)}}toast('⚠️ '+errMsg(x));if(accId&&x.message==='login_invalido')setTimeout(()=>pinPrompt(accId),300)}}
 function switchAcct(id){const a=ls.get('dyo_accts',[]).find(x=>x.id===id);if(!a||(S.code&&id===curAcct()))return;if(a.pin)quickEnter(a.code,a.pin,id);else pinPrompt(id)}
