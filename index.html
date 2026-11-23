@@ -207,15 +207,19 @@ async function saveCfg(){
   cache();render();
   try{await rpc('dyo2_save_config',{p_code:S.code,p_pin:S.pin,p_config:S.cfg})}catch(x){toast('⚠️ '+errMsg(x))}
 }
-function cache(){ls.set('dyo_cache',{cfg:S.cfg,ev:S.ev,kids:S.kids,kidId:S.kidId,role:S.role})}
+let SID=0;
+function cache(){ls.set('dyo_cache',{key:S.code+'|'+S.pin,cfg:S.cfg,ev:S.ev,kids:S.kids,kidId:S.kidId,role:S.role})}
+function syncAuth(){const a=ls.get('dyo_auth');if(S.code?(!a||a.code!==S.code||a.pin!==S.pin):!!a){location.reload();return false}return true}
 async function refresh(silent){
   if(!S.code)return;
-  try{const r=await rpc('dyo2_get',{p_code:S.code,p_pin:S.pin});
+  const sid=SID,code=S.code,pin=S.pin;
+  try{const r=await rpc('dyo2_get',{p_code:code,p_pin:pin});
+    if(sid!==SID||code!==S.code||pin!==S.pin)return;
     const sig=JSON.stringify([r.config,r.events.length,r.kids]);
     const old=JSON.stringify([S.cfg,S.ev.length,S.kids]);
     applyData(r);cache();rememberAcct(r,S.code,S.pin);
     if(sig!==old&&!document.querySelector('.modal'))render();
-  }catch(x){if(!silent)toast('⚠️ '+errMsg(x));if(x.message==='login_invalido'){logout()}}
+  }catch(x){if(!silent)toast('⚠️ '+errMsg(x));if(x.message==='login_invalido'&&sid===SID&&code===S.code&&pin===S.pin){logout()}}
 }
 function normCfg(c){const d=defaultConfig();return{startDate:c.startDate||today(),settings:{dayBonus:10,...(c.settings||{})},messages:c.messages||{},avatars:c.avatars||{},penalties:c.penalties||[{id:'p1',min:1,period:'day',text:'Sin pantallas al día siguiente',kids:null},{id:'p2',min:3,period:'week',text:'Ayudar con una tarea extra de la casa el fin de semana',kids:null}],tasks:c.tasks||[],rewards:c.rewards||[]}}
 const curAcct=()=>S.code+'|'+(S.role==='kid'?S.kidId:'parent');
@@ -234,7 +238,7 @@ const kidAv=id=>((S.cfg&&S.cfg.avatars)||{})[id]||hashAv((kidOf(id)||{}).name);
 const avatar=a=>a.role==='parent'?'👨‍👩‍👧':(S.cfg&&a.code===S.code?kidAv(a.kidId):(a.av||hashAv(a.name)));
 async function quickEnter(code,pin,accId){
   try{const r=await rpc('dyo2_get',{p_code:code,p_pin:pin});
-    S.code=code;S.pin=pin;S.kidId=null;applyData(r);S.tab='hoy';S.day=today();ls.set('dyo_auth',{code,pin});cache();rememberAcct(r,code,pin);closeModal();render();scrollTo(0,0);toast(`¡Hola ${S.role==='parent'?'papás':S.kid}! 👋`)}
+    SID++;S.code=code;S.pin=pin;S.kidId=null;applyData(r);S.tab='hoy';S.day=today();ls.set('dyo_auth',{code,pin});cache();rememberAcct(r,code,pin);closeModal();render();scrollTo(0,0);toast(`¡Hola ${S.role==='parent'?'papás':S.kid}! 👋`)}
   catch(x){if(x.message==='login_invalido'&&accId){const a=ls.get('dyo_accts',[]),e=a.find(y=>y.id===accId);if(e){e.pin=null;ls.set('dyo_accts',a)}}toast('⚠️ '+errMsg(x));if(accId&&x.message==='login_invalido')setTimeout(()=>pinPrompt(accId),300)}}
 function switchAcct(id){const a=ls.get('dyo_accts',[]).find(x=>x.id===id);if(!a||(S.code&&id===curAcct()))return;if(a.pin)quickEnter(a.code,a.pin,id);else pinPrompt(id)}
 function pinPrompt(id){const a=ls.get('dyo_accts',[]).find(x=>x.id===id);if(!a)return;
@@ -244,12 +248,12 @@ function addAcctModal(){modal(`<h3 style="text-align:center">➕ Entrar con otro
 function acctList(){const a=ls.get('dyo_accts',[]);
   return a.map(x=>{const cur=S.code&&x.id===curAcct(),nm=(S.code===x.code&&x.kidId&&kidOf(x.kidId))?kidOf(x.kidId).name:x.name;
     return`<button class="acct ${cur?'cur':''}" onclick="switchAcct('${x.id}')"><span class="av">${avatar({...x,name:nm})}</span><span class="sp" style="text-align:left"><b>${esc(nm)}</b><br><small>${x.role==='parent'?'Papás':'Hijo/a'}${x.pin||x.role==='parent'?'':''}</small></span>${cur?'<span class="chip">✓ activo</span>':'›'}</button>`}).join('')}
-function logout(){const ac=ls.get('dyo_accts',[]);if(S.code)ls.set('dyo_accts',ac.filter(x=>x.id!==curAcct()));ls.set('dyo_auth',null);ls.set('dyo_cache',null);S={code:null,pin:null,role:null,kid:'',kids:[],kidId:null,cfg:null,ev:[],tab:'hoy',day:today()};render()}
+function logout(){SID++;const ac=ls.get('dyo_accts',[]);if(S.code)ls.set('dyo_accts',ac.filter(x=>x.id!==curAcct()));ls.set('dyo_auth',null);ls.set('dyo_cache',null);S={code:null,pin:null,role:null,kid:'',kids:[],kidId:null,cfg:null,ev:[],tab:'hoy',day:today()};render()}
 
 async function doLogin(code,pin){
   S.busy=true;S.err='';render();
   try{const r=await rpc('dyo2_get',{p_code:code.trim().toUpperCase(),p_pin:pin.trim()});
-    S.code=code.trim().toUpperCase();S.pin=pin.trim();S.kidId=null;applyData(r);S.tab='hoy';S.day=today();rememberAcct(r,S.code,S.pin);
+    SID++;S.code=code.trim().toUpperCase();S.pin=pin.trim();S.kidId=null;applyData(r);S.tab='hoy';S.day=today();rememberAcct(r,S.code,S.pin);
     ls.set('dyo_auth',{code:S.code,pin:S.pin});cache();
   }catch(x){S.err=errMsg(x)}
   S.busy=false;render();
@@ -498,7 +502,7 @@ function setAvatar(id,e){S.cfg.avatars=S.cfg.avatars||{};S.cfg.avatars[id]=e;clo
 function saveMsgs(){S.cfg.messages=S.cfg.messages||{};document.querySelectorAll('.mi').forEach(i=>{S.cfg.messages[i.dataset.k]={text:i.value.trim(),date:today()}});saveCfg();toast('Mensajes guardados')}
 async function renameKid(id){const n=prompt('Nuevo nombre',(kidOf(id)||{}).name);if(!n||!n.trim())return;try{await rpc('dyo2_rename_kid',{p_code:S.code,p_pin:S.pin,p_kid:id,p_name:n});await refresh();render();toast('Listo ✅')}catch(x){toast('⚠️ '+errMsg(x))}}
 function addKidModal(){modal(`<h3>➕ Agregar hijo/a</h3><label>Nombre</label><input id="an" placeholder="Benjamín"><label>PIN (4+ números, distinto a los demás)</label><input id="ap" type="password" inputmode="numeric"><p></p><button class="pri" style="width:100%" onclick="addKid()">Agregar</button>`)}
-async function addKid(){try{const id=await rpc('dyo2_add_kid',{p_code:S.code,p_pin:S.pin,p_name:$('#an').value,p_kid_pin:$('#ap').value});closeModal();saveKidAcct(S.code,id,$('#an')?$('#an').value.trim():'Hijo/a',$('#ap')?$('#ap').value.trim():null);await refresh();setKid(id);S.tab='tareas';render();toast('¡Agregado! Asignale tareas 👇')}catch(x){toast('⚠️ '+errMsg(x))}}
+async function addKid(){const kn=$('#an').value.trim(),kp=$('#ap').value.trim();try{const id=await rpc('dyo2_add_kid',{p_code:S.code,p_pin:S.pin,p_name:$('#an').value,p_kid_pin:$('#ap').value});closeModal();saveKidAcct(S.code,id,kn,kp);await refresh();setKid(id);S.tab='tareas';render();toast('¡Agregado! Asignale tareas 👇')}catch(x){toast('⚠️ '+errMsg(x))}}
 function pinModal(w){modal(`<h3>Nuevo PIN ${w==='parent'?'de papás':'de '+esc((kidOf(w)||{}).name)}</h3><input id="np" type="password" inputmode="numeric" placeholder="4+ números"><p></p><button class="pri" style="width:100%" onclick="chPin('${w}')">Cambiar</button>`)}
 async function chPin(w){const n=$('#np').value.trim();try{await rpc('dyo2_change_pin',{p_code:S.code,p_pin:S.pin,p_which:w,p_new:n});if(w==='parent'){S.pin=n;ls.set('dyo_auth',{code:S.code,pin:n})}closeModal();toast('PIN cambiado ✅')}catch(x){toast('⚠️ '+errMsg(x))}}
 function setTheme(v){ls.set('dyo_theme',v);applyTheme();render()}
@@ -539,10 +543,13 @@ setTimeout(installBanner,1500);
 applyTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',()=>{applyTheme();render()});
 (async()=>{
   const a=ls.get('dyo_auth');
-  if(a){S.code=a.code;S.pin=a.pin;const c=ls.get('dyo_cache');if(c&&c.kids){S.cfg=c.cfg;S.ev=c.ev;S.kids=c.kids;S.role=c.role;setKid(c.kidId)}render();await refresh(true)}
+  if(a){S.code=a.code;S.pin=a.pin;const c=ls.get('dyo_cache');if(c&&c.kids&&c.key===a.code+'|'+a.pin){S.cfg=c.cfg;S.ev=c.ev;S.kids=c.kids;S.role=c.role;setKid(c.kidId)}render();await refresh(true)}
   else render();
-  setInterval(()=>{if(!document.hidden)refresh(true)},20000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
+  setInterval(()=>{if(!document.hidden&&syncAuth())refresh(true)},20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncAuth())refresh(true)});
+  addEventListener('focus',()=>{syncAuth()});
+  addEventListener('storage',e=>{if(e.key==='dyo_auth')syncAuth()});
+  let lastErr=0;addEventListener('error',e=>{if(Date.now()-lastErr>5000){lastErr=Date.now();toast('⚠️ Error: '+(e.message||'desconocido')+' — recargá la app')}});
 })();
 </script>
 </body>
