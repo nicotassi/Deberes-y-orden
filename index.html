@@ -308,12 +308,19 @@ function penKid(){
   if(neg.length)h+=`<div class="card" style="border:2px solid var(--warn)"><h3>📝 Llamados de atención de hoy</h3>${neg.map(e=>`<div class="ev"><span class="sp">${esc(e.note)}</span><b class="pts" style="color:var(--bad)">${e.pts}</b></div>`).join('')}</div>`;
   if(ess.length&&rules.length)h+=`<div class="card"><b>⚠️ Obligatorias de hoy:</b> ${left?`te falta${left>1?'n':''} <b>${left}</b>`:'¡ya hiciste todas! 🎉'}<div class="mute" style="margin-top:6px">Si no las hacés: ${rules.map(r=>`${r.period==='day'?'en un día':'en la semana'}, ${r.min}+ sin hacer → ${esc(r.text)}`).join(' · ')}</div></div>`;
   return h}
+function dayNavHtml(d,isT){
+  return`<div class="row"><button class="sm" onclick="S.day=addD(S.day,-1);render()">◀</button>
+  <div class="sp" style="text-align:center;position:relative"><div style="font-weight:700">${isT?'Hoy · ':''}${fmtLong(d)}</div>
+  <button class="sm ghost" style="margin-top:4px" onclick="const i=$('#dp');i.showPicker?i.showPicker():i.click()">📅 Elegir fecha</button>
+  <input id="dp" type="date" value="${d}" max="${today()}" onchange="if(this.value&&this.value<=today()){S.day=this.value;render()}" style="position:absolute;left:50%;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none"></div>
+  <button class="sm" ${isT?'disabled':''} onclick="S.day=addD(S.day,1);render()">▶</button></div>${isT?'':`<button class="pri" style="width:100%;margin-top:8px" onclick="S.day=today();render()">↩ Volver a hoy</button>`}`}
+const dayPts=d=>valid().filter(e=>e.d===d&&(e.type==='done'||e.type==='extra'||e.type==='bonus')).reduce((a,e)=>a+(+e.pts||0),0);
 function viewControl(){
   const s=stats(),t=today(),d=S.day,isT=d===t,list=tasksOn(d),ds=dayStat(d),pct=ds.total?Math.round(ds.n/ds.total*100):0;
-  const dayNav=`<div class="row"><button class="sm" onclick="S.day=addD(S.day,-1);render()">◀</button><div class="sp" style="text-align:center;font-weight:700">${isT?'Hoy · ':''}${fmtLong(d)}</div><button class="sm" ${isT?'disabled':''} onclick="S.day=addD(S.day,1);render()">▶</button></div>`;
+  const dayNav=dayNavHtml(d,isT);
   const hh=e=>{const x=new Date(e.ts||0);return pad(x.getHours())+':'+pad(x.getMinutes())};
   const row=k=>{const e=k.kind==='fija'?doneEv(k.id,d):valid().find(y=>y.type==='done'&&y.task===k.id),late=k.kind==='puntual'&&k.date<d&&!e;
-    const st=e?`<span style="color:var(--ok);font-weight:700">✅ Hecha${e.d!==d?' ('+e.d+')':''} · ${hh(e)}</span>`:`<span style="color:${late?'var(--warn)':'var(--mute)'};font-weight:700">${late?'⚠️ Atrasada':'⏳ Pendiente'}</span>`;
+    const st=e?`<span style="color:var(--ok);font-weight:700">✅ Hecha${e.d!==d?' ('+e.d+')':''} · ${hh(e)}</span>`:`<span style="color:${late||d<t?'var(--bad)':'var(--mute)'};font-weight:700">${d<t&&!late?'❌ No se hizo':late?'⚠️ Atrasada':'⏳ Pendiente'}</span>`;
     const tag=(k.essential?'⚠️ ':'')+(k.kind==='puntual'?'📌 ':k.kind==='espontanea'?'⚡ ':'');
     return`<div class="task ${e?'done':''} ${late?'late':''}"><div class="em">${esc(k.emoji)}</div><div class="sp"><div class="tt">${tag}${esc(k.title)}</div><div>${st} <span class="pts">+${k.pts}</span></div></div>${e?`<button class="sm ghost" onclick="sendEvent({type:'undo',ref:'${e.id}'})">Anular</button>`:''}<button class="sm" onclick="taskModal('${k.id}')">✏️</button></div>`};
   const by={am:[],pm:[],night:[],any:[]};list.forEach(k=>by[k.time||'any'].push(k));
@@ -325,7 +332,7 @@ function viewControl(){
   <p class="mute" style="margin:10px 0 0">Ellos tildan sus tareas desde su sesión. Acá ves si las hicieron y podés anular lo que no corresponda.</p></div>
   ${penCard()}
   ${pe?`<div class="card msg" onclick="S.tab='premios';render()">🎁 ${pe} premio${pe>1?'s':''} para entregar · tocá para verlo</div>`:''}
-  <div class="card">${dayNav}<div style="margin-top:10px" class="row"><div class="sp"><div class="bar d"><i style="width:${pct}%"></i></div></div><b>${pct}%</b></div>${ds.complete?`<div style="text-align:center;font-weight:800;color:var(--ok);margin-top:8px">🎉 ¡Día perfecto!</div>`:''}</div>
+  <div class="card">${dayNav}<div style="margin-top:10px" class="row"><div class="sp"><div class="bar d"><i style="width:${pct}%"></i></div></div><b>${pct}%</b></div><div class="mute" style="margin-top:6px">${ds.n} de ${ds.total} hechas · ⭐ ${dayPts(d)>=0?'+':''}${dayPts(d)} pts ese día</div>${ds.complete?`<div style="text-align:center;font-weight:800;color:var(--ok);margin-top:8px">🎉 ¡Día perfecto!</div>`:''}</div>
   ${sections||'<div class="card mute" style="text-align:center">No hay tareas para este día. Creá una en “Tareas”.</div>'}${exs}
   <div class="row" style="margin-top:14px"><button class="pri sp" onclick="taskModal(null,'espontanea')">➕ Tarea ahora</button><button class="sp" onclick="bonusModal()">🎁 Bonus</button></div>
   <button class="bad" style="width:100%;margin-top:10px" onclick="strikeModal()">⚠️ Llamado de atención</button></div>`;
@@ -338,7 +345,7 @@ function viewHoy(){
   const ds=dayStat(d),pct=ds.total?Math.round(ds.n/ds.total*100):0;
   const mm=(S.cfg.messages||{})[S.kidId],msg=mm&&mm.text&&mm.date===t?`<div class="card msg">💌 Mensaje de ${isParent()?'hoy':'mamá/papá'}: ${esc(mm.text)}</div>`:'';
   const sections=['am','pm','night','any'].filter(k=>by[k].length).map(k=>`<h3 class="mute" style="margin-top:14px">${TIMES[k]}</h3>`+by[k].sort((a,b)=>isDone(a,d)-isDone(b,d)).map(x=>taskRow(x,d)).join('')).join('');
-  const dayNav=`<div class="row"><button class="sm" onclick="S.day=addD(S.day,-1);render()">◀</button><div class="sp" style="text-align:center;font-weight:700">${isT?'Hoy · ':''}${fmtLong(d)}</div><button class="sm" ${isT?'disabled':''} onclick="S.day=addD(S.day,1);render()">▶</button></div>`;
+  const dayNav=dayNavHtml(d,isT);
   return`<div class="wrap">
   <div class="hero"><div class="row"><div><div style="opacity:.9">¡Hola ${esc(S.kid)}! ${s.lvl.em}</div><div class="big">⭐ ${s.balance}</div><div style="opacity:.9">puntos para gastar</div></div><div class="sp"></div><div style="text-align:center"><div class="big">🔥${s.streak}</div><div style="opacity:.9">días de racha</div></div></div>
   <div style="margin:12px 0 4px;font-size:14px">Nivel ${s.lvl.i+1}: ${s.lvl.name}${s.lvl.next?` · faltan ${s.lvl.next-s.total} pts`:' · ¡máximo!'}</div>
@@ -346,6 +353,8 @@ function viewHoy(){
   ${msg}${penKid()}
   <div class="card verse"><span class="chip">📖 Versículo del día · ${v.tema}</span><q>“${esc(v.text)}”</q><b>${esc(v.ref)}</b> <span class="mute">(RVR1960)</span><div class="mute" style="margin-top:8px">💡 Reto: ${esc(v.reto)}</div></div>
   <div class="card">${dayNav}<div style="margin-top:10px" class="row"><div class="sp"><div class="bar d"><i style="width:${pct}%"></i></div></div><b>${ds.n}/${ds.total}</b></div>
+  <div class="mute" style="margin-top:6px">⭐ ${dayPts(d)>=0?'+':''}${dayPts(d)} pts ese día</div>
+  ${!isT?'<div class="msg" style="margin-top:10px">📖 Estás mirando un día anterior: solo lectura.</div>':''}
   ${ds.complete?`<div style="text-align:center;font-weight:800;color:var(--ok);margin-top:8px">🎉 ¡Día perfecto! +${S.cfg.settings.dayBonus} pts de bonus</div>`:''}</div>
   ${sections||'<div class="card mute" style="text-align:center">No hay tareas para este día 🎈</div>'}
   <div class="row" style="margin-top:14px"><button class="ghost sp" onclick="extraModal()">🌟 Hice algo extra</button>${isParent()?'<button class="pri sp" onclick="taskModal(null,\'espontanea\')">➕ Tarea ahora</button>':''}</div></div>`;
@@ -353,7 +362,8 @@ function viewHoy(){
 function taskRow(k,d){
   const dn=isDone(k,d),late=k.kind==='puntual'&&k.date<d&&!dn;
   const tag=(k.essential?'<span class="chip" style="background:#ffe3e3;color:var(--bad)">⚠️ esencial</span> ':'')+(k.kind==='puntual'?`<span class="chip">📌 puntual${late?' · atrasada':''}</span> `:k.kind==='espontanea'?'<span class="chip">⚡ sorpresa</span> ':'');
-  return`<div class="task ${dn?'done':''} ${late?'late':''}"><button class="chk" onclick="toggle('${k.id}',event)">${dn?'✓':''}</button><div class="em">${esc(k.emoji)}</div><div class="sp"><div class="tt">${esc(k.title)}</div><div>${tag}<span class="mute">${CATS[k.cat]?.n||''}</span></div></div><div class="pts">+${k.pts}</div></div>`;
+  const past=d<today();
+  return`<div class="task ${dn?'done':''} ${late?'late':''}">${past?`<div class="chk" style="display:flex;align-items:center;justify-content:center;border-color:${dn?'var(--ok)':'var(--bad)'};color:${dn?'#fff':'var(--bad)'}">${dn?'✓':'✗'}</div>`:`<button class="chk" onclick="toggle('${k.id}',event)">${dn?'✓':''}</button>`}<div class="em">${esc(k.emoji)}</div><div class="sp"><div class="tt">${esc(k.title)}</div><div>${tag}<span class="mute">${CATS[k.cat]?.n||''}</span></div></div><div class="pts">+${k.pts}</div></div>`;
 }
 function toggle(id,ev){
   if(isParent())return;
