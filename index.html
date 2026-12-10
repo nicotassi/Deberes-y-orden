@@ -112,6 +112,31 @@ nav button b{font-size:21px;filter:grayscale(1);opacity:.55}nav button.on b{filt
 .code{color:var(--pri)}
 .acct{border-radius:12px}.acct.cur{border:0;box-shadow:inset 0 0 0 2px var(--pri)}
 .toast{background:var(--ink);color:var(--bg);font-weight:600}
+
+/* ===== lector de la guía bíblica ===== */
+.rd{max-width:640px;margin:0 auto;padding:0 16px 120px}
+.rdtop{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding:10px 0 8px;padding-top:max(10px,env(safe-area-inset-top))}
+.rdeb{color:var(--pri);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.5px;margin-top:18px}
+.rdt{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:4px 0 6px}
+.rdsub{color:var(--mute);font-size:17px;margin:0 0 14px}
+.rd h2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:22px 0 8px}
+.rd p{font-size:18px;line-height:1.6;margin:0 0 14px}
+.rd .rdhook{font-size:19px}
+.rdinfo{background:var(--card);border-radius:12px;padding:12px 14px;color:var(--mute);font-size:15px;margin-top:16px}
+.rv{background:var(--card);border-radius:12px;padding:14px 16px;margin:14px 0;border-left:3px solid var(--pri)}
+.rv .ref{font-weight:700;color:var(--pri);font-size:14px;margin-bottom:4px}
+.rv .vt{font-size:18px;line-height:1.55;font-style:italic}
+.rv .simple{margin-top:10px;padding-top:10px;border-top:.5px solid var(--line);color:var(--mute);font-size:16px;line-height:1.5;font-style:normal}
+.rword{background:color-mix(in srgb,var(--warn) 14%,var(--card));border-radius:12px;padding:12px 14px;margin:14px 0;font-size:16px;line-height:1.5}
+.rcard{background:var(--card);border-radius:12px;padding:14px 16px;margin:12px 0}
+.rcard>b{font-size:18px}.rcard p{font-size:16px;margin:6px 0 8px}.rcard .rv{margin:8px 0 0;background:var(--soft)}
+.rdet{background:var(--card);border-radius:12px;padding:12px 16px;margin:14px 0}
+.rdet summary{font-weight:600;color:var(--pri);cursor:pointer}
+.rq{margin:16px 0}.rq label{font-size:17px;color:var(--ink);font-weight:600;line-height:1.4}
+.rq textarea{min-height:96px;margin-top:8px;font-size:17px;resize:vertical}
+.rdfoot{position:fixed;left:0;right:0;bottom:0;z-index:7;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.rdfoot>div{max-width:640px;margin:0 auto;display:flex;gap:10px}.rdfoot button{padding:14px;font-size:17px;flex:1}.rdfoot .back{flex:0 0 38%;background:var(--soft)}
+.ans{background:var(--soft);border-radius:10px;padding:10px 12px;margin:6px 0 12px;font-size:16px;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -181,7 +206,7 @@ const evKid=e=>e.kid||(S.kids[0]&&S.kids[0].id);
 const mine=k=>!k.kids||k.kids.includes(S.kidId);
 function applyData(r){S.role=r.role;S.kids=r.kids;S.cfg=normCfg(r.config);S.ev=r.events;
   const last=ls.get('dyo_kid');
-  const id=r.role==='kid'?r.kid_id:(S.kidId&&r.kids.some(k=>k.id===S.kidId)?S.kidId:(r.kids.some(k=>k.id===last)?last:r.kids[0].id));setKid(id);syncAccts()}
+  const id=r.role==='kid'?r.kid_id:(S.kidId&&r.kids.some(k=>k.id===S.kidId)?S.kidId:(r.kids.some(k=>k.id===last)?last:r.kids[0].id));setKid(id);syncAccts();if(r.role==='parent'&&!r.config.noBible&&!((r.config||{}).tasks||[]).some(t=>t.special==='bible'))setTimeout(saveCfg,0)}
 const pending=()=>{const V=valid();return V.filter(e=>e.type==='redeem'&&!V.some(f=>f.type==='fulfill'&&f.ref===e.id))};
 
 function valid(){ // eventos no anulados
@@ -257,10 +282,10 @@ async function refresh(silent){
     const sig=JSON.stringify([r.config,r.events.length,r.kids]);
     const old=JSON.stringify([S.cfg,S.ev.length,S.kids]);
     applyData(r);cache();rememberAcct(r,S.code,S.pin);healAccts();
-    if(sig!==old&&!document.querySelector('.modal'))render();
+    if(sig!==old&&!document.querySelector('.modal')&&!S.read)render();
   }catch(x){if(!silent)toast('⚠️ '+errMsg(x));if(x.message==='login_invalido'&&sid===SID&&code===S.code&&pin===S.pin){logout()}}
 }
-function normCfg(c){const d=defaultConfig();return{startDate:c.startDate||today(),settings:{dayBonus:10,...(c.settings||{})},messages:c.messages||{},avatars:c.avatars||{},penalties:c.penalties||[{id:'p1',min:1,period:'day',text:'Sin pantallas al día siguiente',kids:null},{id:'p2',min:3,period:'week',text:'Ayudar con una tarea extra de la casa el fin de semana',kids:null}],tasks:c.tasks||[],rewards:c.rewards||[]}}
+function normCfg(c){const d=defaultConfig();return{startDate:c.startDate||today(),settings:{dayBonus:10,...(c.settings||{})},messages:c.messages||{},avatars:c.avatars||{},penalties:c.penalties||[{id:'p1',min:1,period:'day',text:'Sin pantallas al día siguiente',kids:null},{id:'p2',min:3,period:'week',text:'Ayudar con una tarea extra de la casa el fin de semana',kids:null}],tasks:withBible(c),noBible:!!c.noBible,rewards:c.rewards||[]}}
 const curAcct=()=>S.code+'|'+(S.role==='kid'?S.kidId:'parent');
 function rememberAcct(r,code,pin){const a=ls.get('dyo_accts',[]),kid=r.role==='kid',id=code+'|'+(kid?r.kid_id:'parent');
   const e={id,code,role:r.role,kidId:kid?r.kid_id:null,name:kid?((r.kids.find(k=>k.id===r.kid_id)||{}).name||'Hijo/a'):'Papás',av:kid?kidAv(r.kid_id):null,pin:kid?pin:null};
@@ -281,7 +306,7 @@ async function quickEnter(code,pin,accId){
     const got=code+'|'+(r.role==='kid'?r.kid_id:'parent');
     if(accId&&got!==accId){const a=ls.get('dyo_accts',[]),e=a.find(y=>y.id===accId);if(e){e.pin=null;ls.set('dyo_accts',a)}
       toast('⚠️ Ese PIN no es de '+(e?e.name:'ese usuario')+'. Ponelo de nuevo');setTimeout(()=>pinPrompt(accId),300);return}
-    SID++;S.code=code;S.pin=pin;S.kidId=null;applyData(r);S.tab='hoy';S.day=today();ls.set('dyo_auth',{code,pin});cache();rememberAcct(r,code,pin);closeModal();render();scrollTo(0,0);toast(`¡Hola ${S.role==='parent'?'papás':S.kid}! 👋`)}
+    SID++;S.read=null;S.code=code;S.pin=pin;S.kidId=null;applyData(r);S.tab='hoy';S.day=today();ls.set('dyo_auth',{code,pin});cache();rememberAcct(r,code,pin);closeModal();render();scrollTo(0,0);toast(`¡Hola ${S.role==='parent'?'papás':S.kid}! 👋`)}
   catch(x){if(x.message==='login_invalido'&&accId){const a=ls.get('dyo_accts',[]),e=a.find(y=>y.id===accId);if(e){e.pin=null;ls.set('dyo_accts',a)}}toast('⚠️ '+errMsg(x));if(accId&&x.message==='login_invalido')setTimeout(()=>pinPrompt(accId),300)}}
 function switchAcct(id){const a=ls.get('dyo_accts',[]).find(x=>x.id===id);if(!a||(S.code&&id===curAcct()))return;if(a.pin)quickEnter(a.code,a.pin,id);else pinPrompt(id)}
 function pinPrompt(id){const a=ls.get('dyo_accts',[]).find(x=>x.id===id);if(!a)return;
@@ -291,12 +316,12 @@ function addAcctModal(){modal(`<h3 style="text-align:center">➕ Entrar con otro
 function acctList(){const a=ls.get('dyo_accts',[]);
   return a.map(x=>{const cur=S.code&&x.id===curAcct(),nm=(S.code===x.code&&x.kidId&&kidOf(x.kidId))?kidOf(x.kidId).name:x.name;
     return`<button class="acct ${cur?'cur':''}" onclick="switchAcct('${x.id}')"><span class="av">${avatar({...x,name:nm})}</span><span class="sp" style="text-align:left"><b>${esc(nm)}</b><br><small>${x.role==='parent'?'Papás':'Hijo/a'}${x.pin||x.role==='parent'?'':''}</small></span>${cur?'<span class="chip">✓ activo</span>':'›'}</button>`}).join('')}
-function logout(){SID++;const ac=ls.get('dyo_accts',[]);if(S.code)ls.set('dyo_accts',ac.filter(x=>x.id!==curAcct()));ls.set('dyo_auth',null);ls.set('dyo_cache',null);S={code:null,pin:null,role:null,kid:'',kids:[],kidId:null,cfg:null,ev:[],tab:'hoy',day:today()};render()}
+function logout(){SID++;S.read=null;const ac=ls.get('dyo_accts',[]);if(S.code)ls.set('dyo_accts',ac.filter(x=>x.id!==curAcct()));ls.set('dyo_auth',null);ls.set('dyo_cache',null);S={code:null,pin:null,role:null,kid:'',kids:[],kidId:null,cfg:null,ev:[],tab:'hoy',day:today()};render()}
 
 async function doLogin(code,pin){
   S.busy=true;S.err='';render();
   try{const r=await rpc('dyo2_get',{p_code:code.trim().toUpperCase(),p_pin:pin.trim()});
-    SID++;S.code=code.trim().toUpperCase();S.pin=pin.trim();S.kidId=null;applyData(r);S.tab='hoy';S.day=today();rememberAcct(r,S.code,S.pin);
+    SID++;S.read=null;S.code=code.trim().toUpperCase();S.pin=pin.trim();S.kidId=null;applyData(r);S.tab='hoy';S.day=today();rememberAcct(r,S.code,S.pin);
     ls.set('dyo_auth',{code:S.code,pin:S.pin});cache();
   }catch(x){S.err=errMsg(x)}
   S.busy=false;render();
@@ -361,7 +386,7 @@ function viewControl(){
   const row=k=>{const e=k.kind==='fija'?doneEv(k.id,d):valid().find(y=>y.type==='done'&&y.task===k.id),late=k.kind==='puntual'&&k.date<d&&!e;
     const st=e?`<span style="color:var(--ok);font-weight:700">✅ Hecha${e.d!==d?' ('+e.d+')':''} · ${hh(e)}</span>`:`<span style="color:${late||d<t?'var(--bad)':'var(--mute)'};font-weight:700">${d<t&&!late?'❌ No se hizo':late?'⚠️ Atrasada':'⏳ Pendiente'}</span>`;
     const tag=(k.essential?'⚠️ ':'')+(k.kind==='puntual'?'📌 ':k.kind==='espontanea'?'⚡ ':'');
-    return`<div class="task ${e?'done':''} ${late?'late':''}"><div class="em">${esc(k.emoji)}</div><div class="sp"><div class="tt">${tag}${esc(k.title)}</div><div>${st} <span class="pts">+${k.pts}</span></div></div>${e?`<button class="sm ghost" onclick="sendEvent({type:'undo',ref:'${e.id}'})">Anular</button>`:''}<button class="sm" onclick="taskModal('${k.id}')">✏️</button></div>`};
+    return`<div class="task ${e?'done':''} ${late?'late':''}"><div class="em">${esc(k.emoji)}</div><div class="sp"><div class="tt">${tag}${esc(k.title)}</div><div>${st} <span class="pts">+${k.pts}</span></div></div>${e?`<button class="sm ghost" onclick="sendEvent({type:'undo',ref:'${e.id}'})">Anular</button>`:''}${k.special==='bible'?'<button class="sm" onclick="openAnswers()">📖 Ver</button>':''}<button class="sm" onclick="taskModal('${k.id}')">✏️</button></div>`};
   const by={am:[],pm:[],night:[],any:[]};list.forEach(k=>by[k.time||'any'].push(k));
   const sections=['am','pm','night','any'].filter(k=>by[k].length).map(k=>`<h3 class="mute" style="margin-top:14px">${TIMES[k]}</h3>`+by[k].map(row).join('')).join('');
   const ex=valid().filter(e=>e.type==='extra'&&e.d===d);
@@ -370,6 +395,7 @@ function viewControl(){
   return`<div class="wrap"><div class="card"><div class="row"><div class="sp"><div class="mute">Control de</div><h2 style="color:${kidColor(S.kidId)}">${kidAv(S.kidId)} ${esc(S.kid)} ${s.lvl.em}</h2><div class="mute">${s.lvl.name} · ⭐ ${s.balance} pts · 🔥 ${s.streak} días</div></div><div class="stat" style="min-width:84px"><b>${ds.n}/${ds.total}</b>${isT?'hoy':'ese día'}</div></div>
   <p class="mute" style="margin:10px 0 0">Ellos tildan sus tareas desde su sesión. Acá ves si las hicieron y podés anular lo que no corresponda.</p></div>
   ${penCard()}
+  ${bibleCard()}
   ${pe?`<div class="card msg" onclick="S.tab='premios';render()">🎁 ${pe} premio${pe>1?'s':''} para entregar · tocá para verlo</div>`:''}
   <div class="card">${dayNav}<div style="margin-top:10px" class="row"><div class="sp"><div class="bar d"><i style="width:${pct}%"></i></div></div><b>${pct}%</b></div><div class="mute" style="margin-top:6px">${ds.n} de ${ds.total} hechas · ⭐ ${dayPts(d)>=0?'+':''}${dayPts(d)} pts ese día</div>${ds.complete?`<div style="text-align:center;font-weight:800;color:var(--ok);margin-top:8px">🎉 ¡Día perfecto!</div>`:''}</div>
   ${sections||'<div class="card mute" style="text-align:center">No hay tareas para este día. Creá una en “Tareas”.</div>'}${exs}
@@ -399,6 +425,9 @@ function viewHoy(){
   <div class="row" style="margin-top:14px"><button class="ghost sp" onclick="extraModal()">🌟 Hice algo extra</button>${isParent()?'<button class="pri sp" onclick="taskModal(null,\'espontanea\')">➕ Tarea ahora</button>':''}</div></div>`;
 }
 function taskRow(k,d){
+  if(k.special==='bible'&&!isParent()){const dn=isDone(k,d),past=d<today(),nx=SESS?nextSes():null;
+    const sub=dn?'¡Leída hoy! ✓':(nx?`Cap. ${nx.ch.n} · ${nx.ch.t} · parte ${nx.idx} de ${nx.of}`:(SESS?'¡Terminaste toda la guía! 🎉':'Guía bíblica'));
+    return`<div class="task ${dn?'done':''}" ${past?'':'onclick="openBible()"'} style="cursor:pointer"><div class="chk" style="display:flex;align-items:center;justify-content:center;font-size:15px">${dn?'✓':''}</div><div class="em">📖</div><div class="sp"><div class="tt">${esc(k.title)}</div><div class="mute">${esc(sub)}</div>${!dn&&!past?'<span class="chip" style="color:var(--pri)">Tocá para leer ›</span>':''}</div><div class="pts">+${k.pts}</div></div>`}
   const dn=isDone(k,d),late=k.kind==='puntual'&&k.date<d&&!dn;
   const tag=(k.essential?'<span class="chip" style="background:#ffe3e3;color:var(--bad)">⚠️ esencial</span> ':'')+(k.kind==='puntual'?`<span class="chip">📌 puntual${late?' · atrasada':''}</span> `:k.kind==='espontanea'?'<span class="chip">⚡ sorpresa</span> ':'');
   const past=d<today();
@@ -527,7 +556,7 @@ function saveTask(){syncTF();if(!TF.title.trim()){toast('Poné un nombre');retur
   const o={title:TF.title.trim(),emoji:TF.emoji||'⭐',cat:TF.cat,kind:TF.kind,days:TF.days,time:TF.time,pts:Math.max(1,TF.pts||1),date:TF.kind==='fija'?null:(TF.date||today()),kids:TF.kids||null,essential:TF.kind!=='espontanea'&&!!TF.essential};
   if(TF.id)Object.assign(S.cfg.tasks.find(x=>x.id===TF.id),o);else S.cfg.tasks.push({id:uid(),created:today(),...o});
   closeModal();saveCfg()}
-function delTask(){if(!confirm('¿Borrar esta tarea? El historial se mantiene.'))return;S.cfg.tasks=S.cfg.tasks.filter(x=>x.id!==TF.id);closeModal();saveCfg()}
+function delTask(){if(!confirm('¿Borrar esta tarea? El historial se mantiene.'))return;if(TF.id==='bible')S.cfg.noBible=true;S.cfg.tasks=S.cfg.tasks.filter(x=>x.id!==TF.id);closeModal();saveCfg()}
 
 function viewAjustes(){
   const th=ls.get('dyo_theme','auto');
@@ -538,6 +567,7 @@ function viewAjustes(){
   ${isParent()?`<div class="card"><h3>👨‍👩‍👧‍👦 Hijos</h3>${S.kids.map(k=>`<div class="ev" style="flex-wrap:wrap"><span style="font-size:30px">${kidAv(k.id)}</span><b class="sp" style="min-width:90px">${esc(k.name)}</b><button class="sm" onclick="avatarModal('${k.id}')">🎨 Icono</button><button class="sm" onclick="renameKid('${k.id}')">✏️ Nombre</button><button class="sm" onclick="pinModal('${k.id}')">🔒 PIN</button></div>`).join('')}<p></p><button class="pri" style="width:100%" onclick="addKidModal()">➕ Agregar hijo/a</button></div>
   <div class="card"><h3>💌 Mensaje del día</h3>${S.kids.map(k=>{const m=(S.cfg.messages||{})[k.id];return`<label>Para ${esc(k.name)}</label><input class="mi" data-k="${k.id}" maxlength="120" placeholder="¡Estoy orgulloso de vos!" value="${esc(m&&m.date===today()?m.text:'')}">`}).join('')}<p></p><button class="pri" onclick="saveMsgs()">Guardar mensajes</button></div>
   <div class="card"><h3>⚖️ Penitencias</h3><p class="mute">Se aplican por <b>tareas esenciales no hechas</b> (no restan puntos). Marcá una tarea como “Esencial” al crearla. Si se cumplen varias reglas, vale la más exigente.</p>${(S.cfg.penalties||[]).map(r=>`<div class="ev" style="align-items:flex-start"><div class="sp"><b>${esc(r.text)}</b><div class="mute">${r.min}+ esencial${r.min>1?'es':''} sin hacer ${r.period==='day'?'en un día':'en una semana'}${r.kids?' · '+r.kids.map(i=>(kidOf(i)||{}).name).filter(Boolean).join(', '):''}</div></div><button class="sm" onclick="ruleModal('${r.id}')">✏️</button></div>`).join('')||'<p class="mute">Sin reglas.</p>'}<p></p><button class="pri" style="width:100%" onclick="ruleModal()">➕ Nueva regla</button></div>
+  ${S.cfg.noBible?'<div class="card"><h3>📖 Guía bíblica</h3><button class="pri" style="width:100%" onclick="S.cfg.noBible=false;S.cfg.tasks=withBible(S.cfg);saveCfg()">Volver a agregar la tarea de lectura diaria</button></div>':''}
   <div class="card"><h3>Puntos</h3><label>Bonus por día perfecto</label><input id="db" type="number" inputmode="numeric" value="${S.cfg.settings.dayBonus}"><p></p><button class="pri" onclick="S.cfg.settings.dayBonus=Math.max(0,+$('#db').value||0);saveCfg();toast('Guardado')">Guardar</button></div>
   <div class="card"><h3>🔒 PIN de papás</h3><button style="width:100%" onclick="pinModal('parent')">Cambiar mi PIN</button></div>`:''}
   <div class="card"><button class="ghost" style="width:100%" onclick="if(confirm('¿Salir?'))logout()">Cerrar sesión</button></div>
@@ -568,11 +598,96 @@ function render(){
   const app=$('#app');
   if(!S.code){app.innerHTML=viewLogin();return}
   if(!S.cfg){app.innerHTML='<div class="center">Cargando…</div>';return}
+  if(!window.GUIA&&!GLoading)loadGuia(()=>render());
+  if(S.read&&SESS){app.innerHTML=viewReader();return}
   const tabs=isParent()?[['hoy','🏠','Hoy'],['tareas','📋','Tareas'],['progreso','📊','Progreso'],['premios','🎁','Premios'],['ajustes','⚙️','Ajustes']]:[['hoy','🏠','Hoy'],['progreso','📊','Progreso'],['premios','🎁','Premios'],['ajustes','⚙️','Ajustes']];
   const V={hoy:viewHoy,tareas:viewTareas,progreso:viewProgreso,premios:viewPremios,ajustes:viewAjustes}[S.tab]||viewHoy;
   const who=isParent()?{n:'Papás',av:'👨‍👩‍👧',c:'#636366',sub:S.kids.length>1&&['hoy','progreso','premios'].includes(S.tab)?'viendo a '+S.kid:'sesión de'}:{n:S.kid,av:kidAv(S.kidId),c:kidColor(S.kidId),sub:'sesión de'};
   app.innerHTML=`<div class="who" style="--kc:${who.c}"><span class="wav">${who.av}</span><div class="sp"><small>${who.sub}</small><b>${esc(who.n)}</b></div><button class="sm" onclick="setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')">${document.documentElement.dataset.theme==='dark'?'☀️':'🌙'}</button></div>${['hoy','progreso','premios'].includes(S.tab)?kidBar():''}${V()}<nav>${tabs.map(([k,e,n])=>`<button class="${S.tab===k?'on':''}" onclick="S.tab='${k}';S.day=today();render();scrollTo(0,0)"><b>${e}</b>${n}</button>`).join('')}</nav>`;
 }
+
+
+/* ---------- guía bíblica ---------- */
+let GLoading=false,SESS=null;
+function loadGuia(cb){
+  if(window.GUIA){buildSess();cb&&cb();return}
+  if(GLoading)return;GLoading=true;
+  const sc=document.createElement('script');sc.src='guia.js?v=1';
+  sc.onload=()=>{buildSess();cb&&cb()};sc.onerror=()=>{GLoading=false;toast('⚠️ No pude cargar la guía. Revisá la conexión')};
+  document.head.appendChild(sc);
+}
+const strip=t=>String(t||'').replace(/<[^>]+>/g,'');
+const nw=t=>strip(t).split(/\s+/).filter(Boolean).length;
+function partWords(p){let w=0;(p.p||[]).concat(p.p2||[]).forEach(t=>w+=nw(t));if(p.verse)w+=nw(p.verse.text)+nw(p.verse.simple);if(p.word)w+=nw(p.word.def);(p.cards||[]).forEach(k=>w+=nw(k.p)+nw(k.text));return w}
+function buildSess(){
+  if(SESS||!window.GUIA)return;SESS=[];
+  window.GUIA.forEach(c=>{
+    const ws=c.parts.map(partWords),g=[];let cur=[],cw=0;
+    ws.forEach((w,i)=>{if(cur.length&&cw+w>520){g.push(cur);cur=[];cw=0}cur.push(i);cw+=w});g.push(cur);
+    if(g.length>1){const sum=a=>a.reduce((x,i)=>x+ws[i],0);if(sum(g[g.length-1])<180&&sum(g[g.length-2])+sum(g[g.length-1])<=650){const l=g.pop();g[g.length-1]=g[g.length-1].concat(l)}}
+    const qs=c.q.map(t=>({t,big:false})).concat([{t:c.big,big:true}]),m=g.length,base=Math.floor(qs.length/m),rem=qs.length%m;let q0=0;
+    g.forEach((ix,k)=>{const cnt=base+(k<rem?1:0);SESS.push({i:SESS.length,ch:c,idx:k+1,of:m,parts:ix.map(i=>c.parts[i]),qs:qs.slice(q0,q0+cnt),first:k===0,last:k===m-1});q0+=cnt});
+  });
+}
+const doneSes=()=>new Set(valid().filter(e=>e.type==='done'&&e.task==='bible'&&e.ses!=null).map(e=>e.ses));
+const nextSes=()=>SESS?(SESS.find(x=>!doneSes().has(x.i))||null):null;
+const bKey=i=>S.kidId+'|'+i;
+const getDraft=i=>(ls.get('dyo_bdraft',{})[bKey(i)])||[];
+function openBible(){
+  if(isParent())return;
+  if(S.day!==today()){toast('Solo se lee hoy 😉');return}
+  loadGuia(()=>{
+    if(doneEv('bible',today())){const n=nextSes();modal(`<h3 style="text-align:center">¡Ya leíste hoy! 🎉</h3><p class="mute" style="text-align:center">${n?`Mañana sigue: capítulo ${n.ch.n}, parte ${n.idx} de ${n.of}.`:'¡Terminaste toda la guía!'}</p><button class="pri" style="width:100%" onclick="closeModal()">Listo</button>`);return}
+    const n=nextSes();if(!n){modal(`<h3 style="text-align:center">¡Terminaste la guía! 🎉</h3><p class="mute" style="text-align:center">Leíste toda La Gran Historia de Dios.</p><button class="pri" style="width:100%" onclick="closeModal()">Listo</button>`);return}
+    S.read={mode:'read',ses:n.i,step:Math.min(ls.get('dyo_bstep',{})[bKey(n.i)]||0,99)};render();scrollTo(0,0)});
+}
+function openPreview(){loadGuia(()=>{const n=nextSes()||SESS[0];S.read={mode:'preview',ses:n.i,step:0};render();scrollTo(0,0)})}
+function openAnswers(){loadGuia(()=>{S.read={mode:'answers'};render();scrollTo(0,0)})}
+function closeReader(){S.read=null;render();scrollTo(0,0)}
+function stepsOf(se){const a=[{t:'intro'}];se.parts.forEach(p=>a.push({t:'part',p}));if(se.last)a.push({t:'remember'});a.push({t:'q'});return a}
+function rdGo(d){const R=S.read;R.step=Math.max(0,R.step+d);if(R.mode==='read'){const o=ls.get('dyo_bstep',{});o[bKey(R.ses)]=R.step;ls.set('dyo_bstep',o)}render();scrollTo(0,0)}
+function saveAns(el){const R=S.read;if(R.mode!=='read')return;const o=ls.get('dyo_bdraft',{}),k=bKey(R.ses);o[k]=o[k]||[];o[k][+el.dataset.i]=el.value;ls.set('dyo_bdraft',o)}
+const rvHtml=(ref,text,simple)=>`<div class="rv"><div class="ref">${ref}</div>${text?`<div class="vt">“${text}”</div>`:''}${simple?`<div class="simple"><b>En palabras simples:</b> ${simple}</div>`:''}</div>`;
+function partHtml(p){
+  let h=`<h2>${p.h}</h2>`;(p.p||[]).forEach(t=>h+=`<p>${t}</p>`);
+  if(p.word)h+=`<div class="rword"><b>📖 Palabra nueva: ${p.word.term}</b><br>${p.word.def}</div>`;
+  if(p.verse)h+=rvHtml(p.verse.ref,p.verse.text,p.verse.simple);
+  (p.cards||[]).forEach(cd=>{h+=`<div class="rcard"><b>${cd.t}</b><p>${cd.p}</p>${cd.ref?rvHtml(cd.ref,cd.text):''}</div>`});
+  (p.p2||[]).forEach(t=>h+=`<p>${t}</p>`);
+  if(p.deep&&p.deep.length)h+=`<details class="rdet"><summary>🔍 Para ir más profundo (${p.deep.length} versículo${p.deep.length>1?'s':''} más, opcional)</summary>${p.deep.map(d=>rvHtml(d.ref,d.text)).join('')}</details>`;
+  return h}
+function viewReader(){
+  const R=S.read;if(R.mode==='answers')return viewAnswers();
+  const se=SESS[R.ses],st=stepsOf(se),n=st.length,i=Math.min(R.step,n-1),cur=st[i],pre=R.mode==='preview',dr=getDraft(se.i);
+  let body='';
+  if(cur.t==='intro')body=`<div class="rdeb">Capítulo ${se.ch.n} · parte ${se.idx} de ${se.of}</div><h1 class="rdt">${se.ch.t}</h1><p class="rdsub">${se.ch.s}</p>${se.first?`<p class="rdhook">${se.ch.hook}</p>`:`<p class="rdhook">Seguimos con este capítulo. ¡Ya vas por la mitad!</p>`}<div class="rdinfo">⏱ Unos 10 a 15 minutos.<br>1. Leé despacio · 2. Pensá · 3. Respondé con tus palabras.</div>`;
+  else if(cur.t==='part')body=partHtml(cur.p);
+  else if(cur.t==='remember')body=`<div class="rcard"><h2 style="margin-top:0">⭐ Lo que me llevo</h2><ul style="font-size:17px;line-height:1.55;padding-left:20px;margin:0">${se.ch.remember.map(r=>`<li style="margin:6px 0">${r}</li>`).join('')}</ul></div>`;
+  else body=`<h2 style="margin-top:6px">✍️ Pensá y respondé</h2><p class="mute" style="font-size:15px">Escribí con tus palabras. No hay respuestas “incorrectas”: se trata de pensar. Papá y mamá lo van a leer.</p>${se.qs.map((q,k)=>`<div class="rq"><label>${q.big?'🧠 Reto extra (opcional): ':''}${q.t}</label><textarea data-i="${k}" ${pre?'disabled placeholder="(vista previa)"':'placeholder="Escribí tu respuesta…"'} oninput="saveAns(this)">${esc(dr[k]||'')}</textarea></div>`).join('')}`;
+  const last=i===n-1;
+  return`<div class="rd"><div class="rdtop"><div class="row"><button class="sm ghost" onclick="closeReader()">✕ Cerrar</button><div class="sp" style="text-align:center"><b>${pre?'Vista previa':esc(S.kid)}</b></div><span class="mute">${i+1}/${n}</span></div><div class="bar d" style="margin-top:8px"><i style="width:${(i+1)/n*100}%"></i></div></div>${body}</div>
+  <div class="rdfoot"><div>${i>0?'<button class="back" onclick="rdGo(-1)">← Atrás</button>':''}${last?(pre?'<button class="pri" onclick="closeReader()">Cerrar vista previa</button>':'<button class="pri" onclick="finishSes()">¡Terminé! ✓</button>'):'<button class="pri" onclick="rdGo(1)">Siguiente →</button>'}</div></div>`;
+}
+function finishSes(){
+  const R=S.read,se=SESS[R.ses],dr=getDraft(se.i),ans=se.qs.map((q,i)=>({q:q.t,a:(dr[i]||'').trim(),big:q.big}));
+  if(ans.some(x=>!x.big&&x.a.length<3)){toast('Respondé las preguntas con tus palabras ✍️');return}
+  const t=S.cfg.tasks.find(x=>x.id==='bible')||{pts:10};
+  sendEvent({type:'done',task:'bible',d:today(),pts:t.pts,title:'Guía bíblica: cap. '+se.ch.n+' ('+se.idx+'/'+se.of+')',emoji:'📖',cat:'dios',ses:se.i,ch:se.ch.n,part:se.idx,ans});
+  const o=ls.get('dyo_bdraft',{}),b=ls.get('dyo_bstep',{});delete o[bKey(se.i)];delete b[bKey(se.i)];ls.set('dyo_bdraft',o);ls.set('dyo_bstep',b);
+  S.read=null;render();confetti(innerWidth/2,innerHeight/2);toast(`+${t.pts} puntos 📖`);
+}
+function viewAnswers(){
+  const L=valid().filter(e=>e.type==='done'&&e.task==='bible'&&e.ses!=null).sort((a,b)=>b.ts-a.ts);
+  const row=e=>{const dt=parse(e.d);return`<div class="card"><b>${esc(e.title)}</b><div class="mute">${DN[dt.getDay()]} ${dt.getDate()}/${dt.getMonth()+1}</div>${(e.ans||[]).map(a=>`<div style="margin-top:10px"><div class="mute" style="font-weight:600">${a.big?'🧠 Reto extra: ':''}${esc(a.q)}</div><div class="ans">${a.a?esc(a.a):'<span class="mute">(sin respuesta)</span>'}</div></div>`).join('')||'<p class="mute">Sin respuestas guardadas.</p>'}</div>`};
+  return`<div class="rd"><div class="rdtop"><div class="row"><button class="sm ghost" onclick="closeReader()">‹ Volver</button><div class="sp" style="text-align:center"><b>Respuestas de ${esc(S.kid)}</b></div></div></div><p class="mute" style="font-size:15px;margin-top:14px">Leé cómo explican con sus palabras: ahí se nota si entendieron el versículo.</p>${L.map(row).join('')||'<div class="card mute" style="text-align:center">Todavía no hay lecturas completadas.</div>'}</div>`;
+}
+function bibleCard(){
+  if(!SESS)return'';
+  const t=S.cfg.tasks.find(x=>x.id==='bible');if(!t)return'';
+  const dn=doneSes().size,nx=nextSes();
+  return`<div class="card"><h3>📖 Guía bíblica</h3><p class="mute" style="margin:6px 0 10px">${dn} de ${SESS.length} lecturas completadas${nx?` · le toca: cap. ${nx.ch.n} “${esc(nx.ch.t)}”, parte ${nx.idx} de ${nx.of}`:' · ¡terminó la guía!'}</p><div class="row"><button class="pri sp" onclick="openAnswers()">Ver respuestas</button><button class="sp" onclick="openPreview()">Vista previa</button></div></div>`;
+}
+function withBible(c){const t=c.tasks||[];if(!c.noBible&&!t.some(x=>x.special==='bible'))return t.concat([{id:'bible',special:'bible',title:'Leer la Biblia',emoji:'📖',cat:'dios',kind:'fija',days:[0,1,2,3,4,5,6],time:'am',pts:10,created:today(),date:null,kids:null}]);return t}
 
 /* ---------- instalar como app ---------- */
 let DP=null;
