@@ -380,6 +380,10 @@ function dayNavHtml(d,isT){
   <input id="dp" type="date" value="${d}" max="${today()}" onchange="if(this.value&&this.value<=today()){S.day=this.value;render()}" style="position:absolute;left:50%;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none"></div>
   <button class="sm" ${isT?'disabled':''} onclick="S.day=addD(S.day,1);render()">▶</button></div>${isT?'':`<button class="pri" style="width:100%;margin-top:8px" onclick="S.day=today();render()">↩ Volver a hoy</button>`}`}
 const dayPts=d=>valid().filter(e=>e.d===d&&(e.type==='done'||e.type==='extra'||e.type==='bonus')).reduce((a,e)=>a+(+e.pts||0),0);
+function parentMark(id,d){const k=S.cfg.tasks.find(x=>x.id===id);if(!k||d>=today())return;
+  sendEvent({type:'done',task:id,d,pts:k.pts,title:k.title,emoji:k.emoji,cat:k.cat});toast('✅ Marcada como hecha ese día')}
+function parentMarkAll(d){const p=tasksOn(d).filter(k=>!isDone(k,d)&&(k.kind==='fija'||k.date<=d));if(!p.length||!confirm(`¿Marcar ${p.length} tarea${p.length>1?'s':''} como hecha${p.length>1?'s':''} el ${fmtLong(d)}?`))return;
+  p.forEach(k=>sendEvent({type:'done',task:k.id,d,pts:k.pts,title:k.title,emoji:k.emoji,cat:k.cat}));toast('✅ Listo')}
 function viewControl(){
   const s=stats(),t=today(),d=S.day,isT=d===t,list=tasksOn(d),ds=dayStat(d),pct=ds.total?Math.round(ds.n/ds.total*100):0;
   const dayNav=dayNavHtml(d,isT);
@@ -387,7 +391,7 @@ function viewControl(){
   const row=k=>{const e=k.kind==='fija'?doneEv(k.id,d):valid().find(y=>y.type==='done'&&y.task===k.id),late=k.kind==='puntual'&&k.date<d&&!e;
     const st=e?`<span style="color:var(--ok);font-weight:700">✅ Hecha${e.d!==d?' ('+e.d+')':''} · ${hh(e)}</span>`:`<span style="color:${late||d<t?'var(--bad)':'var(--mute)'};font-weight:700">${d<t&&!late?'❌ No se hizo':late?'⚠️ Atrasada':'⏳ Pendiente'}</span>`;
     const tag=(k.essential?'⚠️ ':'')+(k.kind==='puntual'?'📌 ':k.kind==='espontanea'?'⚡ ':'');
-    return`<div class="task ${e?'done':''} ${late?'late':''}"><div class="em">${esc(k.emoji)}</div><div class="sp"><div class="tt">${tag}${esc(k.title)}</div><div>${st} <span class="pts">+${k.pts}</span></div></div>${e?`<button class="sm ghost" onclick="sendEvent({type:'undo',ref:'${e.id}'})">Anular</button>`:''}${k.special==='bible'?'<button class="sm" onclick="openAnswers()">📖 Ver</button>':''}<button class="sm" onclick="taskModal('${k.id}')">✏️</button></div>`};
+    return`<div class="task ${e?'done':''} ${late?'late':''}"><div class="em">${esc(k.emoji)}</div><div class="sp"><div class="tt">${tag}${esc(k.title)}</div><div>${st} <span class="pts">+${k.pts}</span></div></div>${e?`<button class="sm ghost" onclick="sendEvent({type:'undo',ref:'${e.id}'})">Anular</button>`:(d<t?`<button class="sm pri" onclick="parentMark('${k.id}','${d}')">✓ Hecha</button>`:'')}${k.special==='bible'?'<button class="sm" onclick="openAnswers()">📖 Ver</button>':''}<button class="sm" onclick="taskModal('${k.id}')">✏️</button></div>`};
   const by={am:[],pm:[],night:[],any:[]};list.forEach(k=>by[k.time||'any'].push(k));
   const sections=['am','pm','night','any'].filter(k=>by[k].length).map(k=>`<h3 class="mute" style="margin-top:14px">${TIMES[k]}</h3>`+by[k].map(row).join('')).join('');
   const ex=valid().filter(e=>e.type==='extra'&&e.d===d);
@@ -398,7 +402,7 @@ function viewControl(){
   ${penCard()}
   ${bibleCard()}
   ${pe?`<div class="card msg" onclick="S.tab='premios';render()">🎁 ${pe} premio${pe>1?'s':''} para entregar · tocá para verlo</div>`:''}
-  <div class="card">${dayNav}<div style="margin-top:10px" class="row"><div class="sp"><div class="bar d"><i style="width:${pct}%"></i></div></div><b>${pct}%</b></div><div class="mute" style="margin-top:6px">${ds.n} de ${ds.total} hechas · ⭐ ${dayPts(d)>=0?'+':''}${dayPts(d)} pts ese día</div>${ds.complete?`<div style="text-align:center;font-weight:800;color:var(--ok);margin-top:8px">🎉 ¡Día perfecto!</div>`:''}</div>
+  <div class="card">${dayNav}<div style="margin-top:10px" class="row"><div class="sp"><div class="bar d"><i style="width:${pct}%"></i></div></div><b>${pct}%</b></div><div class="mute" style="margin-top:6px">${ds.n} de ${ds.total} hechas · ⭐ ${dayPts(d)>=0?'+':''}${dayPts(d)} pts ese día</div>${ds.complete?`<div style="text-align:center;font-weight:800;color:var(--ok);margin-top:8px">🎉 ¡Día perfecto!</div>`:''}${!isT?`<div class="mute" style="margin-top:10px">✏️ Podés corregir este día: tocá <b>✓ Hecha</b> en lo que sí hicieron o <b>Anular</b> en lo que no.</div>${ds.n<ds.total?`<button class="ghost" style="margin-top:6px;padding-left:0" onclick="parentMarkAll('${d}')">✓ Marcar todo el día como hecho</button>`:''}`:''}</div>
   ${sections||'<div class="card mute" style="text-align:center">No hay tareas para este día. Creá una en “Tareas”.</div>'}${exs}
   <div class="row" style="margin-top:14px"><button class="pri sp" onclick="taskModal(null,'espontanea')">➕ Tarea ahora</button><button class="sp" onclick="bonusModal()">🎁 Bonus</button></div>
   <button class="bad" style="width:100%;margin-top:10px" onclick="strikeModal()">⚠️ Llamado de atención</button></div>`;
