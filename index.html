@@ -115,6 +115,7 @@ nav button b{font-size:21px;filter:grayscale(1);opacity:.55}nav button.on b{filt
 :root[data-theme=dark] button.pri,:root[data-theme=dark] .days .on,:root[data-theme=dark] .tabs2 .on,:root[data-theme=dark] .heat .h2,:root[data-theme=dark] .heat .h3{color:#1d1814}
 
 /* ===== lector de la guía bíblica ===== */
+.reasy{background:color-mix(in srgb,var(--pri) 12%,var(--card));border-radius:12px;padding:14px 16px;margin:12px 0}.reasy b{color:var(--pri)}.reasy p{font-size:19px;margin:6px 0 8px}
 .rd{max-width:640px;margin:0 auto;padding:0 16px 120px}
 .rdtop{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding:10px 0 8px;padding-top:max(10px,env(safe-area-inset-top))}
 .rdeb{color:var(--pri);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.5px;margin-top:18px}
@@ -286,7 +287,7 @@ async function refresh(silent){
     if(sig!==old&&!document.querySelector('.modal')&&!S.read)render();
   }catch(x){if(!silent)toast('⚠️ '+errMsg(x));if(x.message==='login_invalido'&&sid===SID&&code===S.code&&pin===S.pin){logout()}}
 }
-function normCfg(c){const d=defaultConfig();return{startDate:c.startDate||today(),settings:{dayBonus:10,...(c.settings||{})},messages:c.messages||{},avatars:c.avatars||{},penalties:c.penalties||[{id:'p1',min:1,period:'day',text:'Sin pantallas al día siguiente',kids:null},{id:'p2',min:3,period:'week',text:'Ayudar con una tarea extra de la casa el fin de semana',kids:null}],tasks:withBible(c),noBible:!!c.noBible,rewards:c.rewards||[]}}
+function normCfg(c){const d=defaultConfig();return{startDate:c.startDate||today(),settings:{dayBonus:10,...(c.settings||{})},messages:c.messages||{},avatars:c.avatars||{},penalties:c.penalties||[{id:'p1',min:1,period:'day',text:'Sin pantallas al día siguiente',kids:null},{id:'p2',min:3,period:'week',text:'Ayudar con una tarea extra de la casa el fin de semana',kids:null}],tasks:withBible(c),noBible:!!c.noBible,easy:c.easy||{},rewards:c.rewards||[]}}
 const curAcct=()=>S.code+'|'+(S.role==='kid'?S.kidId:'parent');
 function rememberAcct(r,code,pin){const a=ls.get('dyo_accts',[]),kid=r.role==='kid',id=code+'|'+(kid?r.kid_id:'parent');
   const e={id,code,role:r.role,kidId:kid?r.kid_id:null,name:kid?((r.kids.find(k=>k.id===r.kid_id)||{}).name||'Hijo/a'):'Papás',av:kid?kidAv(r.kid_id):null,pin:kid?pin:null};
@@ -572,6 +573,7 @@ function viewAjustes(){
   ${isParent()?`<div class="card"><h3>👨‍👩‍👧‍👦 Hijos</h3>${S.kids.map(k=>`<div class="ev" style="flex-wrap:wrap"><span style="font-size:30px">${kidAv(k.id)}</span><b class="sp" style="min-width:90px">${esc(k.name)}</b><button class="sm" onclick="avatarModal('${k.id}')">🎨 Icono</button><button class="sm" onclick="renameKid('${k.id}')">✏️ Nombre</button><button class="sm" onclick="pinModal('${k.id}')">🔒 PIN</button></div>`).join('')}<p></p><button class="pri" style="width:100%" onclick="addKidModal()">➕ Agregar hijo/a</button></div>
   <div class="card"><h3>💌 Mensaje del día</h3>${S.kids.map(k=>{const m=(S.cfg.messages||{})[k.id];return`<label>Para ${esc(k.name)}</label><input class="mi" data-k="${k.id}" maxlength="120" placeholder="¡Estoy orgulloso de vos!" value="${esc(m&&m.date===today()?m.text:'')}">`}).join('')}<p></p><button class="pri" onclick="saveMsgs()">Guardar mensajes</button></div>
   <div class="card"><h3>⚖️ Penitencias</h3><p class="mute">Se aplican por <b>tareas esenciales no hechas</b> (no restan puntos). Marcá una tarea como “Esencial” al crearla. Si se cumplen varias reglas, vale la más exigente.</p>${(S.cfg.penalties||[]).map(r=>`<div class="ev" style="align-items:flex-start"><div class="sp"><b>${esc(r.text)}</b><div class="mute">${r.min}+ esencial${r.min>1?'es':''} sin hacer ${r.period==='day'?'en un día':'en una semana'}${r.kids?' · '+r.kids.map(i=>(kidOf(i)||{}).name).filter(Boolean).join(', '):''}</div></div><button class="sm" onclick="ruleModal('${r.id}')">✏️</button></div>`).join('')||'<p class="mute">Sin reglas.</p>'}<p></p><button class="pri" style="width:100%" onclick="ruleModal()">➕ Nueva regla</button></div>
+  <div class="card"><h3>🧒 Lectura de la Biblia</h3><p class="mute">“Fácil” agrega un resumen en palabras simples en cada parte y deja el texto completo para abrir si quieren. La Biblia no se modifica.</p>${S.kids.map(k=>`<div class="ev"><span style="font-size:24px">${kidAv(k.id)}</span><b class="sp">${esc(k.name)}</b><div class="seg" style="width:170px"><button class="${(S.cfg.easy||{})[k.id]!==false?'on':''}" onclick="setEasy('${k.id}',true)">Fácil</button><button class="${(S.cfg.easy||{})[k.id]===false?'on':''}" onclick="setEasy('${k.id}',false)">Completo</button></div></div>`).join('')}</div>
   ${S.cfg.noBible?'<div class="card"><h3>📖 Guía bíblica</h3><button class="pri" style="width:100%" onclick="S.cfg.noBible=false;S.cfg.tasks=withBible(S.cfg);saveCfg()">Volver a agregar la tarea de lectura diaria</button></div>':''}
   <div class="card"><h3>Puntos</h3><label>Bonus por día perfecto</label><input id="db" type="number" inputmode="numeric" value="${S.cfg.settings.dayBonus}"><p></p><button class="pri" onclick="S.cfg.settings.dayBonus=Math.max(0,+$('#db').value||0);saveCfg();toast('Guardado')">Guardar</button></div>
   <div class="card"><h3>🔒 PIN de papás</h3><button style="width:100%" onclick="pinModal('parent')">Cambiar mi PIN</button></div>`:''}
@@ -587,6 +589,7 @@ function delRule(id){if(!confirm('¿Borrar regla?'))return;S.cfg.penalties=S.cfg
 function avatarModal(id){const cur=kidAv(id);
   modal(`<h3 style="text-align:center">Icono de ${esc((kidOf(id)||{}).name)}</h3><div class="pick">${PICK.map(e=>`<button class="${e===cur?'on':''}" onclick="setAvatar('${id}','${e}')">${e}</button>`).join('')}</div>`)}
 function setAvatar(id,e){S.cfg.avatars=S.cfg.avatars||{};S.cfg.avatars[id]=e;closeModal();syncAccts();saveCfg();toast('Icono cambiado '+e)}
+function setEasy(id,v){S.cfg.easy=S.cfg.easy||{};S.cfg.easy[id]=v;saveCfg()}
 function saveMsgs(){S.cfg.messages=S.cfg.messages||{};document.querySelectorAll('.mi').forEach(i=>{S.cfg.messages[i.dataset.k]={text:i.value.trim(),date:today()}});saveCfg();toast('Mensajes guardados')}
 async function renameKid(id){const n=prompt('Nuevo nombre',(kidOf(id)||{}).name);if(!n||!n.trim())return;try{await rpc('dyo2_rename_kid',{p_code:S.code,p_pin:S.pin,p_kid:id,p_name:n});await refresh();render();toast('Listo ✅')}catch(x){toast('⚠️ '+errMsg(x))}}
 function addKidModal(){modal(`<h3>➕ Agregar hijo/a</h3><label>Nombre</label><input id="an" placeholder="Benjamín"><label>PIN (4+ números, distinto a los demás)</label><input id="ap" type="password" inputmode="numeric"><p></p><button class="pri" style="width:100%" onclick="addKid()">Agregar</button>`)}
@@ -617,9 +620,8 @@ let GLoading=false,SESS=null;
 function loadGuia(cb){
   if(window.GUIA){buildSess();cb&&cb();return}
   if(GLoading)return;GLoading=true;
-  const sc=document.createElement('script');sc.src='guia.js?v=1';
-  sc.onload=()=>{buildSess();cb&&cb()};sc.onerror=()=>{GLoading=false;toast('⚠️ No pude cargar la guía. Revisá la conexión')};
-  document.head.appendChild(sc);
+  const ld=(src,ok)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{GLoading=false;toast('⚠️ No pude cargar la guía. Revisá la conexión')};document.head.appendChild(sc)};
+  ld('easy.js?v=1',()=>ld('guia.js?v=1',()=>{buildSess();cb&&cb()}));
 }
 const strip=t=>String(t||'').replace(/<[^>]+>/g,'');
 const nw=t=>strip(t).split(/\s+/).filter(Boolean).length;
@@ -631,7 +633,7 @@ function buildSess(){
     ws.forEach((w,i)=>{if(cur.length&&cw+w>520){g.push(cur);cur=[];cw=0}cur.push(i);cw+=w});g.push(cur);
     if(g.length>1){const sum=a=>a.reduce((x,i)=>x+ws[i],0);if(sum(g[g.length-1])<180&&sum(g[g.length-2])+sum(g[g.length-1])<=650){const l=g.pop();g[g.length-1]=g[g.length-1].concat(l)}}
     const qs=c.q.map(t=>({t,big:false})).concat([{t:c.big,big:true}]),m=g.length,base=Math.floor(qs.length/m),rem=qs.length%m;let q0=0;
-    g.forEach((ix,k)=>{const cnt=base+(k<rem?1:0);SESS.push({i:SESS.length,ch:c,idx:k+1,of:m,parts:ix.map(i=>c.parts[i]),qs:qs.slice(q0,q0+cnt),first:k===0,last:k===m-1});q0+=cnt});
+    g.forEach((ix,k)=>{const cnt=base+(k<rem?1:0);SESS.push({i:SESS.length,ch:c,idx:k+1,of:m,parts:ix.map(i=>c.parts[i]),pidx:ix,qs:qs.slice(q0,q0+cnt),first:k===0,last:k===m-1});q0+=cnt});
   });
 }
 const doneSes=()=>new Set(valid().filter(e=>e.type==='done'&&e.task==='bible'&&e.ses!=null).map(e=>e.ses));
@@ -648,17 +650,60 @@ function openBible(){
 }
 function openPreview(){loadGuia(()=>{const n=nextSes()||SESS[0];S.read={mode:'preview',ses:n.i,step:0};render();scrollTo(0,0)})}
 function openAnswers(){loadGuia(()=>{S.read={mode:'answers'};render();scrollTo(0,0)})}
-function closeReader(){S.read=null;render();scrollTo(0,0)}
+function closeReader(){stopSpeak();S.read=null;render();scrollTo(0,0)}
 function stepsOf(se){const a=[{t:'intro'}];se.parts.forEach(p=>a.push({t:'part',p}));if(se.last)a.push({t:'remember'});a.push({t:'q'});return a}
-function rdGo(d){const R=S.read;R.step=Math.max(0,R.step+d);if(R.mode==='read'){const o=ls.get('dyo_bstep',{});o[bKey(R.ses)]=R.step;ls.set('dyo_bstep',o)}render();scrollTo(0,0)}
+/* ---------- leer en voz alta ---------- */
+const ttsOK=()=>'speechSynthesis' in window&&!!window.SpeechSynthesisUtterance;
+let SP={on:false,id:0};
+const emo=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{221E}]/gu;
+const spk=t=>strip(t).replace(emo,'').replace(/\s+/g,' ').trim();
+const refSpk=r=>spk(r).replace(/ NTV$/,'').replace(/^1 /,'Primera de ').replace(/^2 /,'Segunda de ').replace(/^3 /,'Tercera de ').replace(/(\d+):(\d+)-(\d+)/,'capítulo $1, versículos $2 al $3').replace(/(\d+):(\d+)/,'capítulo $1, versículo $2');
+const vSpk=(ref,text,simple)=>`Versículo. ${refSpk(ref)}. ${spk(text||'')}. ${simple?'En palabras simples: '+spk(simple)+'.':''}`;
+function speechOf(se,cur){
+  const parts=[];
+  if(cur.t==='intro')parts.push(`Capítulo ${se.ch.n}. ${spk(se.ch.t)}. ${spk(se.ch.s)}.`,se.first?spk(se.ch.hook):'Seguimos con este capítulo.');
+  else if(cur.t==='part'){const p=cur.p,pi=se.pidx[se.parts.indexOf(p)],ez=(window.EASY&&EASY[se.ch.n]&&EASY[se.ch.n][pi])||'',easy=easyOn()&&ez;
+    parts.push(spk(p.h)+'.');if(ez)parts.push('Dicho fácil. '+spk(ez));
+    if(!easy)(p.p||[]).forEach(t=>parts.push(spk(t)));
+    if(p.word)parts.push(`Palabra nueva: ${spk(p.word.term)}. ${spk(p.word.def)}`);
+    if(p.verse)parts.push(vSpk(p.verse.ref,p.verse.text,p.verse.simple));
+    (p.cards||[]).forEach(cd=>{parts.push(`${spk(cd.t)}. ${spk(cd.p)}`);if(cd.ref)parts.push(vSpk(cd.ref,cd.text))});
+    if(!easy)(p.p2||[]).forEach(t=>parts.push(spk(t)))}
+  else if(cur.t==='remember')parts.push('Lo que me llevo.',...se.ch.remember.map(spk));
+  else parts.push('Pensá y respondé.',...se.qs.map(q=>spk(q.t)));
+  return parts.filter(Boolean)}
+function chunkText(arr){const out=[];arr.forEach(t=>{(t.match(/[^.!?¿?]+[.!?]*/g)||[t]).forEach(x=>{x=x.trim();while(x.length>170){let k=x.lastIndexOf(',',170);if(k<60)k=x.lastIndexOf(' ',170);out.push(x.slice(0,k+1).trim());x=x.slice(k+1).trim()}if(x)out.push(x)})});return out}
+function pickVoice(){const v=speechSynthesis.getVoices().filter(x=>/^es/i.test(x.lang));return v.find(x=>/es[-_](AR|419|US|MX)/i.test(x.lang))||v.find(x=>/natural|neural|google|paulina|m[oó]nica|sabina|helena|jorge/i.test(x.name))||v[0]}
+const spSlow=()=>ls.get('dyo_slow',true);
+function spHtml(){return`<button class="sm ${SP.on?'bad':'pri'}" onclick="toggleSpeak()">${SP.on?'⏹ Parar':'🔊 Escuchar'}</button><button class="sm" onclick="ls.set('dyo_slow',!spSlow());drawSp()">${spSlow()?'🐢 Lento':'🐇 Normal'}</button>`}
+function drawSp(){const e=$('#spctl');if(e)e.innerHTML=spHtml()}
+function stopSpeak(){SP.id++;SP.on=false;try{speechSynthesis.cancel()}catch(e){}drawSp()}
+function toggleSpeak(){
+  if(SP.on){stopSpeak();return}
+  const R=S.read,se=SESS[R.ses],cur=stepsOf(se)[Math.min(R.step,stepsOf(se).length-1)],q=chunkText(speechOf(se,cur));
+  if(!q.length)return;speechSynthesis.cancel();const id=++SP.id;SP.on=true;drawSp();
+  const v=pickVoice();let i=0;
+  const next=()=>{if(id!==SP.id)return;if(i>=q.length){SP.on=false;drawSp();return}
+    const u=new SpeechSynthesisUtterance(q[i++]);u.lang=v?v.lang:'es-ES';if(v)u.voice=v;u.rate=spSlow()?.85:1;u.pitch=1;
+    u.onend=next;u.onerror=()=>{if(id===SP.id){SP.on=false;drawSp()}};speechSynthesis.speak(u)};
+  next();
+}
+if('speechSynthesis' in window){try{speechSynthesis.onvoiceschanged=()=>{}}catch(e){}}
+addEventListener('pagehide',()=>{try{speechSynthesis.cancel()}catch(e){}});
+function rdGo(d){stopSpeak();const R=S.read;R.step=Math.max(0,R.step+d);if(R.mode==='read'){const o=ls.get('dyo_bstep',{});o[bKey(R.ses)]=R.step;ls.set('dyo_bstep',o)}render();scrollTo(0,0)}
 function saveAns(el){const R=S.read;if(R.mode!=='read')return;const o=ls.get('dyo_bdraft',{}),k=bKey(R.ses);o[k]=o[k]||[];o[k][+el.dataset.i]=el.value;ls.set('dyo_bdraft',o)}
 const rvHtml=(ref,text,simple)=>`<div class="rv"><div class="ref">${ref}</div>${text?`<div class="vt">“${text}”</div>`:''}${simple?`<div class="simple"><b>En palabras simples:</b> ${simple}</div>`:''}</div>`;
-function partHtml(p){
-  let h=`<h2>${p.h}</h2>`;(p.p||[]).forEach(t=>h+=`<p>${t}</p>`);
+const easyOn=()=>((S.cfg.easy||{})[S.kidId])!==false;
+function partHtml(p,ch,pi){
+  const ez=(window.EASY&&EASY[ch]&&EASY[ch][pi])||'',easy=easyOn()&&ez;
+  let h=`<h2>${p.h}</h2>`;
+  if(ez)h+=`<div class="reasy"><b>🧒 Dicho fácil</b><p>${ez}</p><div class="mute" style="font-size:13px">Es una ayuda para entender. La Biblia es lo que sigue abajo.</div></div>`;
+  const paras=(p.p||[]).map(t=>`<p>${t}</p>`).join('')+(p.p2||[]).map(t=>`<p>${t}</p>`).join('');
+  if(easy){if(paras)h+=`<details class="rdet"><summary>📖 Leer el texto completo</summary>${paras}</details>`}else{h+=(p.p||[]).map(t=>`<p>${t}</p>`).join('')}
   if(p.word)h+=`<div class="rword"><b>📖 Palabra nueva: ${p.word.term}</b><br>${p.word.def}</div>`;
   if(p.verse)h+=rvHtml(p.verse.ref,p.verse.text,p.verse.simple);
   (p.cards||[]).forEach(cd=>{h+=`<div class="rcard"><b>${cd.t}</b><p>${cd.p}</p>${cd.ref?rvHtml(cd.ref,cd.text):''}</div>`});
-  (p.p2||[]).forEach(t=>h+=`<p>${t}</p>`);
+  if(!easy)(p.p2||[]).forEach(t=>h+=`<p>${t}</p>`);
   if(p.deep&&p.deep.length)h+=`<details class="rdet"><summary>🔍 Para ir más profundo (${p.deep.length} versículo${p.deep.length>1?'s':''} más, opcional)</summary>${p.deep.map(d=>rvHtml(d.ref,d.text)).join('')}</details>`;
   return h}
 function viewReader(){
@@ -666,11 +711,11 @@ function viewReader(){
   const se=SESS[R.ses],st=stepsOf(se),n=st.length,i=Math.min(R.step,n-1),cur=st[i],pre=R.mode==='preview',dr=getDraft(se.i);
   let body='';
   if(cur.t==='intro')body=`<div class="rdeb">Capítulo ${se.ch.n} · parte ${se.idx} de ${se.of}</div><h1 class="rdt">${se.ch.t}</h1><p class="rdsub">${se.ch.s}</p>${se.first?`<p class="rdhook">${se.ch.hook}</p>`:`<p class="rdhook">Seguimos con este capítulo. ¡Ya vas por la mitad!</p>`}<div class="rdinfo">⏱ Unos 10 a 15 minutos.<br>1. Leé despacio · 2. Pensá · 3. Respondé con tus palabras.</div>`;
-  else if(cur.t==='part')body=partHtml(cur.p);
+  else if(cur.t==='part')body=partHtml(cur.p,se.ch.n,se.pidx[se.parts.indexOf(cur.p)]);
   else if(cur.t==='remember')body=`<div class="rcard"><h2 style="margin-top:0">⭐ Lo que me llevo</h2><ul style="font-size:17px;line-height:1.55;padding-left:20px;margin:0">${se.ch.remember.map(r=>`<li style="margin:6px 0">${r}</li>`).join('')}</ul></div>`;
-  else body=`<h2 style="margin-top:6px">✍️ Pensá y respondé</h2><p class="mute" style="font-size:15px">Escribí con tus palabras. No hay respuestas “incorrectas”: se trata de pensar. Papá y mamá lo van a leer.</p>${se.qs.map((q,k)=>`<div class="rq"><label>${q.big?'🧠 Reto extra (opcional): ':''}${q.t}</label><textarea data-i="${k}" ${pre?'disabled placeholder="(vista previa)"':'placeholder="Escribí tu respuesta…"'} oninput="saveAns(this)">${esc(dr[k]||'')}</textarea></div>`).join('')}`;
+  else body=`<h2 style="margin-top:6px">✍️ Pensá y respondé</h2><p class="mute" style="font-size:15px">Escribí con tus palabras. No hay respuestas “incorrectas”: se trata de pensar. Papá y mamá lo van a leer.</p>${se.qs.map((q,k)=>`<div class="rq"><label>${q.big?'🧠 Reto extra (opcional): ':''}${q.t}</label>${easyOn()&&!pre?'<div class="mute" style="font-size:14px;margin-top:4px">💡 Pista: volvé a mirar el “Dicho fácil” y el versículo.</div>':''}<textarea data-i="${k}" ${pre?'disabled placeholder="(vista previa)"':'placeholder="'+(easyOn()?'Empezá así: Yo entendí que…':'Escribí tu respuesta…')+'"'} oninput="saveAns(this)">${esc(dr[k]||'')}</textarea></div>`).join('')}`;
   const last=i===n-1;
-  return`<div class="rd"><div class="rdtop"><div class="row"><button class="sm ghost" onclick="closeReader()">✕ Cerrar</button><div class="sp" style="text-align:center"><b>${pre?'Vista previa':esc(S.kid)}</b></div><span class="mute">${i+1}/${n}</span></div><div class="bar d" style="margin-top:8px"><i style="width:${(i+1)/n*100}%"></i></div></div>${body}</div>
+  return`<div class="rd"><div class="rdtop"><div class="row"><button class="sm ghost" onclick="closeReader()">✕ Cerrar</button><div class="sp" style="text-align:center"><b>${pre?'Vista previa':esc(S.kid)}</b></div><span class="mute">${i+1}/${n}</span></div><div class="bar d" style="margin-top:8px"><i style="width:${(i+1)/n*100}%"></i></div>${ttsOK()?`<div id="spctl" class="row" style="margin-top:8px;gap:8px">${spHtml()}</div>`:''}</div>${body}</div>
   <div class="rdfoot"><div>${i>0?'<button class="back" onclick="rdGo(-1)">← Atrás</button>':''}${last?(pre?'<button class="pri" onclick="closeReader()">Cerrar vista previa</button>':'<button class="pri" onclick="finishSes()">¡Terminé! ✓</button>'):'<button class="pri" onclick="rdGo(1)">Siguiente →</button>'}</div></div>`;
 }
 function finishSes(){
@@ -679,7 +724,7 @@ function finishSes(){
   const t=S.cfg.tasks.find(x=>x.id==='bible')||{pts:10};
   sendEvent({type:'done',task:'bible',d:today(),pts:t.pts,title:'Guía bíblica: cap. '+se.ch.n+' ('+se.idx+'/'+se.of+')',emoji:'📖',cat:'dios',ses:se.i,ch:se.ch.n,part:se.idx,ans});
   const o=ls.get('dyo_bdraft',{}),b=ls.get('dyo_bstep',{});delete o[bKey(se.i)];delete b[bKey(se.i)];ls.set('dyo_bdraft',o);ls.set('dyo_bstep',b);
-  S.read=null;render();confetti(innerWidth/2,innerHeight/2);toast(`+${t.pts} puntos 📖`);
+  stopSpeak();S.read=null;render();confetti(innerWidth/2,innerHeight/2);toast(`+${t.pts} puntos 📖`);
 }
 function viewAnswers(){
   const L=valid().filter(e=>e.type==='done'&&e.task==='bible'&&e.ses!=null).sort((a,b)=>b.ts-a.ts);
